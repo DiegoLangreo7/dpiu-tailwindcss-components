@@ -35,6 +35,9 @@ const iconoPlay = document.getElementById('icono-play');
 const SVG_PLAY = '<path d="M8 5v14l11-7z"/>';
 const SVG_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
 
+const DURACION_TRANSICION = 500;
+const DISTANCIA_ANIMACION_COLA = 48;
+
 
 // --- 1. RENDERIZADOS ---
 
@@ -44,7 +47,7 @@ function renderizarCatalogo() {
         const article = document.createElement('article');
         article.dataset.id = cancion.id; 
         article.className = `catalogo-item relative p-4 rounded-xl cursor-grab bg-neutral-800/30 hover:bg-neutral-800/80 transition-colors flex flex-col group`;
-        
+
         article.innerHTML = `
             <div class="vista-catalogo w-full h-full pointer-events-none flex flex-col relative">
                 <img src="${cancion.imagen}" class="w-full aspect-square object-cover rounded-md shadow-[0_8px_24px_rgba(0,0,0,0.5)] mb-4">
@@ -70,48 +73,109 @@ function renderizarCatalogo() {
                 </div>
             </div>
         `;
-        
+
         article.addEventListener('click', () => añadirALaColaOReproducir(cancion));
         gridCatalogo.appendChild(article);
     });
 }
 
-function renderizarCola() {
-    gridCola.innerHTML = '';
-    
+const temporizadoresSalida = new Map();
+
+function crearElementoCola(cancion) {
+    const li = document.createElement('li');
+    li.dataset.id = cancion.id;
+    li.className = `relative bg-neutral-800 border border-neutral-700 p-3 rounded-lg flex items-center justify-between group shadow-md z-10 select-none transition-colors cursor-grab active:cursor-grabbing`;
+
+    li.innerHTML = `
+        <div class="absolute -left-10 top-1/2 -translate-y-1/2 w-16 h-16 bg-black rounded-full border border-neutral-800 z-[-1] flex items-center justify-center shadow-lg transition-transform duration-300">
+            <div class="w-6 h-6 rounded-full border border-neutral-600 flex items-center justify-center overflow-hidden">
+                <img src="${cancion.imagen}" class="w-full h-full object-cover opacity-60 pointer-events-none">
+                <div class="absolute w-1.5 h-1.5 bg-neutral-200 rounded-full pointer-events-none"></div>
+            </div>
+        </div>
+
+        <div class="flex-1 min-w-0 pr-4 z-10 pointer-events-none">
+            <p class="font-semibold text-sm text-white truncate">${cancion.titulo}</p>
+            <p class="text-xs text-neutral-400 truncate">${cancion.artista}</p>
+        </div>
+
+        <div class="flex items-center gap-2 z-10">
+            <button class="text-neutral-500 hover:text-white drag-handle p-2 cursor-grab" aria-label="Reordenar">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-12a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path></svg>
+            </button>
+        </div>
+    `;
+
+    añadirEventosSwipe(li, cancion.id);
+    return li;
+}
+
+function renderizarCola(direccionEntrada = 'izquierda') {
+    const idsDeseados = new Set(listaReproduccion.map(cancion => cancion.id));
+
+    Array.from(gridCola.children).forEach(li => {
+        const id = li.dataset.id;
+        if (idsDeseados.has(id) || li.dataset.saliendo === 'true') return;
+
+        li.dataset.saliendo = 'true';
+        li.style.transition = `transform ${DURACION_TRANSICION}ms ease, opacity ${DURACION_TRANSICION}ms ease`;
+        li.style.transform = `translateX(${DISTANCIA_ANIMACION_COLA}px)`;
+        li.style.opacity = '0';
+        li.style.pointerEvents = 'none';
+
+        const temporizador = setTimeout(() => {
+            li.remove();
+            temporizadoresSalida.delete(id);
+        }, DURACION_TRANSICION + 20);
+        temporizadoresSalida.set(id, temporizador);
+    });
+
+    listaReproduccion.forEach(cancion => {
+        let li = Array.from(gridCola.children).find(
+            elemento => elemento.dataset.id === cancion.id
+        );
+
+        if (li) {
+            if (temporizadoresSalida.has(cancion.id)) {
+                clearTimeout(temporizadoresSalida.get(cancion.id));
+                temporizadoresSalida.delete(cancion.id);
+                li.dataset.saliendo = 'false';
+                li.style.transition = 'none';
+                li.style.transform = 'translateX(0)';
+                li.style.opacity = '1';
+                li.style.pointerEvents = '';
+            }
+            gridCola.appendChild(li);
+        } else {
+            li = crearElementoCola(cancion);
+
+            const desplazamientoInicial = direccionEntrada === 'derecha'
+                ? DISTANCIA_ANIMACION_COLA
+                : -DISTANCIA_ANIMACION_COLA;
+
+            li.style.opacity = '0';
+            li.style.transform = `translateX(${desplazamientoInicial}px)`;
+            li.style.transition = 'none';
+            gridCola.appendChild(li);
+
+            requestAnimationFrame(() => {
+                li.style.transition = `transform ${DURACION_TRANSICION}ms ease, opacity ${DURACION_TRANSICION}ms ease`;
+                li.style.transform = 'translateX(0)';
+                li.style.opacity = '1';
+
+                setTimeout(() => {
+                    li.style.transition = '';
+                    li.style.transform = '';
+                    li.style.opacity = '';
+                }, DURACION_TRANSICION + 20);
+            });
+        }
+    });
+
     if (listaReproduccion.length === 0) {
         estadoVacio.classList.remove('opacity-0');
     } else {
         estadoVacio.classList.add('opacity-0');
-        
-        listaReproduccion.forEach((cancion) => {
-            const li = document.createElement('li');
-            li.dataset.id = cancion.id;
-            li.className = `relative bg-neutral-800 border border-neutral-700 p-3 rounded-lg flex items-center justify-between group shadow-md z-10 select-none transition-colors cursor-grab active:cursor-grabbing`;
-            
-            li.innerHTML = `
-                <div class="absolute -left-10 top-1/2 -translate-y-1/2 w-16 h-16 bg-black rounded-full border border-neutral-800 z-[-1] flex items-center justify-center shadow-lg transition-transform duration-300">
-                    <div class="w-6 h-6 rounded-full border border-neutral-600 flex items-center justify-center overflow-hidden">
-                        <img src="${cancion.imagen}" class="w-full h-full object-cover opacity-60 pointer-events-none">
-                        <div class="absolute w-1.5 h-1.5 bg-neutral-200 rounded-full pointer-events-none"></div>
-                    </div>
-                </div>
-
-                <div class="flex-1 min-w-0 pr-4 z-10 pointer-events-none">
-                    <p class="font-semibold text-sm text-white truncate">${cancion.titulo}</p>
-                    <p class="text-xs text-neutral-400 truncate">${cancion.artista}</p>
-                </div>
-                
-                <div class="flex items-center gap-2 z-10">
-                    <button class="text-neutral-500 hover:text-white drag-handle p-2 cursor-grab" aria-label="Reordenar">
-                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-12a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path></svg>
-                    </button>
-                </div>
-            `;
-            
-            añadirEventosSwipe(li, cancion.id);
-            gridCola.appendChild(li);
-        });
     }
 
     contadorCola.textContent = `${listaReproduccion.length} ${listaReproduccion.length === 1 ? 'canción' : 'canciones'}`;
@@ -119,20 +183,29 @@ function renderizarCola() {
 
 
 // --- 2. LÓGICA DE SWIPE ---
+
 function añadirEventosSwipe(elementoLista, idCancion) {
-    let startX = 0; let currentX = 0;
+    let startX = 0;
+    let currentX = 0;
+
     const move = (e) => {
         let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
         currentX = clientX - startX;
-        if (currentX < 0) { 
+
+        if (currentX < 0) {
             elementoLista.style.transform = `translateX(${currentX}px)`;
             elementoLista.style.opacity = 1 - (Math.abs(currentX) / 200);
         }
     };
+
     const end = () => {
-        window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', end);
-        elementoLista.removeEventListener('touchmove', move); elementoLista.removeEventListener('touchend', end);
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', end);
+        elementoLista.removeEventListener('touchmove', move);
+        elementoLista.removeEventListener('touchend', end);
+
         elementoLista.style.transition = 'transform 0.3s ease, opacity 0.3s ease';
+
         if (currentX < -80) {
             elementoLista.style.transform = `translateX(-100%)`;
             elementoLista.style.opacity = 0;
@@ -142,37 +215,47 @@ function añadirEventosSwipe(elementoLista, idCancion) {
             elementoLista.style.opacity = 1;
         }
     };
+
     const start = (e) => {
         if (e.target.closest('.drag-handle') || e.target.closest('button')) return;
+
         startX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
         currentX = 0;
         elementoLista.style.transition = 'none';
+
         if (e.type.includes('mouse')) {
-            window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+            window.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
         } else {
-            elementoLista.addEventListener('touchmove', move, {passive: true}); elementoLista.addEventListener('touchend', end);
+            elementoLista.addEventListener('touchmove', move, { passive: true });
+            elementoLista.addEventListener('touchend', end);
         }
     };
+
     elementoLista.addEventListener('mousedown', start);
-    elementoLista.addEventListener('touchstart', start, {passive: true});
+    elementoLista.addEventListener('touchstart', start, { passive: true });
 }
 
 
 // --- 3. LA COREOGRAFÍA VISUAL ---
 
 async function cambiarCancionAnimada(nuevaCancion, direccion = 'derecha') {
-    if (!nuevaCancion && !cancionSonando) return; 
+    if (!nuevaCancion && !cancionSonando) return;
 
-    bloqueadoPorTransicion = true; 
+    bloqueadoPorTransicion = true;
+
+    renderizarCola(direccion === 'izquierda' ? 'derecha' : 'izquierda');
 
     brazoTocadiscos.classList.remove('rotate-[35deg]');
     viniloTocadiscos.classList.remove('animate-[spin_3s_linear_infinite]');
 
     if (cancionSonando) {
         const salidaX = direccion === 'derecha' ? '-translate-x-32' : 'translate-x-32';
+
         viniloTocadiscos.classList.remove('translate-x-0', 'opacity-100');
         viniloTocadiscos.classList.add(salidaX, 'opacity-0');
-        await new Promise(r => setTimeout(r, 400)); 
+
+        await new Promise(r => setTimeout(r, DURACION_TRANSICION));
         viniloTocadiscos.classList.remove(salidaX);
     }
 
@@ -194,7 +277,7 @@ async function cambiarCancionAnimada(nuevaCancion, direccion = 'derecha') {
         viniloTocadiscos.classList.remove(entradaX, 'opacity-0');
         viniloTocadiscos.classList.add('translate-x-0', 'opacity-100');
 
-        await new Promise(r => setTimeout(r, 400));
+        await new Promise(r => setTimeout(r, DURACION_TRANSICION));
 
         if (estaReproduciendo) {
             brazoTocadiscos.classList.add('rotate-[35deg]');
@@ -203,19 +286,19 @@ async function cambiarCancionAnimada(nuevaCancion, direccion = 'derecha') {
     } else {
         tituloActual.textContent = "Nada sonando";
         artistaActual.textContent = "-";
-        coverActual.src = ""; 
-        viniloTocadiscos.classList.add('opacity-0'); 
+        coverActual.src = "";
+        viniloTocadiscos.classList.add('opacity-0');
         estaReproduciendo = false;
         actualizarIconoYAnimacion();
     }
 
-    renderizarCola();
-    bloqueadoPorTransicion = false; 
+    bloqueadoPorTransicion = false;
 }
+
 
 function actualizarIconoYAnimacion() {
     iconoPlay.innerHTML = estaReproduciendo ? SVG_PAUSE : SVG_PLAY;
-    
+
     if (!bloqueadoPorTransicion) {
         if (estaReproduciendo && cancionSonando) {
             brazoTocadiscos.classList.add('rotate-[35deg]');
@@ -231,46 +314,49 @@ function actualizarIconoYAnimacion() {
 // --- 4. CONTROLES ---
 
 function alternarReproduccion() {
-    if (bloqueadoPorTransicion) return; 
-    
+    if (bloqueadoPorTransicion) return;
+
     if (!cancionSonando && listaReproduccion.length > 0) {
         estaReproduciendo = true;
         actualizarIconoYAnimacion();
         cambiarCancionAnimada(listaReproduccion.shift(), 'derecha');
         return;
     }
-    
+
     if (!cancionSonando) return;
-    
+
     estaReproduciendo = !estaReproduciendo;
     actualizarIconoYAnimacion();
 }
+
 
 function saltarSiguiente() {
     if (bloqueadoPorTransicion) return;
 
     if (cancionSonando) historial.push(cancionSonando);
-    
+
     let siguiente = null;
+
     if (listaReproduccion.length > 0) {
         siguiente = listaReproduccion.shift();
-        estaReproduciendo = true; 
+        estaReproduciendo = true;
     } else {
         estaReproduciendo = false;
     }
-    
+
     actualizarIconoYAnimacion();
     cambiarCancionAnimada(siguiente, 'derecha');
 }
+
 
 function saltarAnterior() {
     if (bloqueadoPorTransicion || historial.length === 0) return;
 
     if (cancionSonando) listaReproduccion.unshift(cancionSonando);
-    
+
     let anterior = historial.pop();
     estaReproduciendo = true;
-    
+
     actualizarIconoYAnimacion();
     cambiarCancionAnimada(anterior, 'izquierda');
 }
@@ -280,7 +366,7 @@ function saltarAnterior() {
 
 function añadirALaColaOReproducir(cancion) {
     if (cancionSonando?.id === cancion.id || listaReproduccion.find(c => c.id === cancion.id)) return;
-    
+
     if (!cancionSonando && !bloqueadoPorTransicion) {
         estaReproduciendo = true;
         actualizarIconoYAnimacion();
@@ -291,35 +377,43 @@ function añadirALaColaOReproducir(cancion) {
     }
 }
 
+
 function eliminarDeLaCola(id) {
     listaReproduccion = listaReproduccion.filter(c => c.id !== id);
     renderizarCola();
 }
 
+
 btnPlay.addEventListener('click', alternarReproduccion);
 btnNext.addEventListener('click', saltarSiguiente);
 btnPrev.addEventListener('click', saltarAnterior);
 
+
+// --- 6. SORTABLEJS ---
+
 new Sortable(gridCatalogo, {
     group: { name: 'compartido', pull: 'clone', put: false },
-    sort: false, 
-    forceFallback: true, fallbackOnBody: true, fallbackClass: 'vinilo-drag', 
+    sort: false,
+    forceFallback: true,
+    fallbackOnBody: true,
+    fallbackClass: 'vinilo-drag',
     animation: 150
 });
 
+
 new Sortable(gridCola, {
-    group: 'compartido', 
-    animation: 150, 
-    ghostClass: 'cola-ghost', 
-    handle: '.drag-handle', 
-    forceFallback: true, 
-    
+    group: 'compartido',
+    animation: 150,
+    ghostClass: 'cola-ghost',
+    handle: '.drag-handle',
+    forceFallback: true,
+
     onAdd: function (evt) {
         const id = evt.item.dataset.id;
         const cancion = catalogoMusica.find(c => c.id === id);
-        
-        evt.item.remove(); 
-        
+
+        evt.item.remove();
+
         if (cancion) {
             if (!cancionSonando && !bloqueadoPorTransicion) {
                 estaReproduciendo = true;
@@ -332,14 +426,19 @@ new Sortable(gridCola, {
             }
         }
     },
-    
+
     onEnd: function (evt) {
-        if (evt.from === gridCatalogo) return; 
+        if (evt.from === gridCatalogo) return;
+
         const itemMovido = listaReproduccion.splice(evt.oldIndex, 1)[0];
         listaReproduccion.splice(evt.newIndex, 0, itemMovido);
+
         renderizarCola();
     }
 });
+
+
+// --- 7. INICIALIZACIÓN ---
 
 viniloTocadiscos.classList.add('opacity-0');
 renderizarCatalogo();
