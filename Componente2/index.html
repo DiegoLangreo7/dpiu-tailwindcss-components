@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscripción a Talleres - #DEVCON26</title>
+    <link href="./estilo.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+    <script src="./script.js" defer></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+        body { font-family: 'Space Grotesk', sans-serif; }
+        .font-mono { font-family: 'Space Mono', monospace; }
+
+        .sello-rojo {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            width: 85px;
+            height: 85px;
+            border: 4px solid #dc2626;
+            color: #dc2626;
+            background-color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            transform: rotate(45deg) scale(2.5);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .sello-rojo::before {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            border: 1px solid #dc2626;
+            border-radius: 50%;
+        }
+
+        .card-seleccionada .sello-rojo {
+            opacity: 1;
+            transform: rotate(-12deg) scale(1);
+        }
+
+        .card-seleccionada .contenido-card {
+            opacity: 0.4;
+            filter: grayscale(100%);
+            transition: all 0.3s ease;
+        }
+
+        .shadow-hard { box-shadow: 6px 6px 0px 0px rgba(0,0,0,1); }
+        .shadow-hard-sm { box-shadow: 3px 3px 0px 0px rgba(0,0,0,1); }
+        .shadow-hard-red { box-shadow: 6px 6px 0px 0px #dc2626; }
+        
+        div:where(.swal2-container) div:where(.swal2-popup) {
+            border-radius: 0 !important;
+        }
+    </style>
+</head>
+<body class="bg-zinc-100 text-black min-h-screen">
+
+    <header class="bg-white border-b-4 border-black sticky top-0 z-30">
+        <div class="max-w-screen-2xl mx-auto px-6 py-5 flex justify-between items-end">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-bold uppercase tracking-tighter leading-none flex items-center gap-3">
+                    <svg class="w-10 h-10 bg-black text-white p-1.5 shadow-hard-sm" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    #DEVCON26
+                </h1>
+                <p class="font-mono text-sm font-bold text-zinc-500 mt-2 tracking-widest uppercase">Selección de talleres</p>
+            </div>
+            <div class="hidden sm:block font-mono bg-yellow-300 border-2 border-black text-black px-4 py-1.5 text-xs font-bold shadow-hard-sm uppercase">
+                Aforo Limitado
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-screen-2xl mx-auto px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        
+        <section class="lg:col-span-8 flex flex-col gap-8">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 bg-white p-5 border-4 border-black shadow-hard">
+                <h2 class="text-sm font-mono font-bold uppercase tracking-wide shrink-0">Filtrar //</h2>
+                <nav id="contenedor-filtros" class="flex flex-wrap gap-3"></nav>
+            </div>
+
+            <div id="grid-talleres" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Tarjetas inyectadas por JS -->
+            </div>
+        </section>
+
+        <aside class="lg:col-span-4 sticky top-32 bg-white p-8 border-4 border-black shadow-hard flex flex-col">
+            
+            <header class="mb-6 border-b-4 border-black pb-6">
+                <h3 class="text-3xl font-bold uppercase tracking-tighter">Tu Ticket</h3>
+                <p class="font-mono text-xs text-zinc-500 mt-2 uppercase">Máx. 3 talleres por asistente</p>
+                
+                <div class="mt-6 flex items-center justify-between font-mono text-sm font-bold mb-2 uppercase">
+                    <span id="texto-contador" class="text-red-600">0/3 Slots</span>
+                </div>
+                <div class="w-full bg-zinc-200 border-2 border-black h-4 relative">
+                    <div id="barra-progreso" class="bg-red-600 h-full w-0 transition-all duration-500 ease-out border-r-2 border-transparent"></div>
+                </div>
+            </header>
+            
+            <ul id="lista-seleccion" class="flex flex-col gap-4 mb-6">
+                <!-- Lista inyectada por JS -->
+            </ul>
+
+            <div class="pt-2 border-t-4 border-black mt-auto">
+                <button id="btn-confirmar" disabled class="w-full mt-6 font-mono text-lg uppercase font-bold py-4 px-4 border-4 border-black transition-all duration-300 disabled:opacity-50 disabled:bg-zinc-200 disabled:cursor-not-allowed">
+                    Confirmar
+                </button>
+            </div>
+        </aside>
+
+    </main>
+</body>
+</html>
