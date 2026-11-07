@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Lista de Reproducción</title>
+    <link href="./estilo.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js" defer></script>
+    <script src="./script.js" defer></script>
+    
+    <style>
+        .vinilo-drag {
+            width: 140px !important;
+            height: 140px !important;
+            border-radius: 9999px !important;
+            border: 25px solid #111 !important;
+            background-color: #111 !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+            overflow: hidden !important;
+            padding: 0 !important;
+            aspect-ratio: 1/1 !important;
+            z-index: 9999 !important;
+            transition: none !important; 
+            pointer-events: none !important;
+        }
+        
+        .vinilo-drag .vista-cola { display: none !important; }
+        .vinilo-drag .vista-catalogo { display: block !important; }
+        .vinilo-drag .vista-catalogo div { display: none !important; }
+        
+        .vinilo-drag .vista-catalogo img {
+            position: absolute !important;
+            top: 50% !important;
+            left: 50% !important;
+            width: 50px !important;
+            height: 50px !important;
+            margin-top: -25px !important;
+            margin-left: -25px !important;
+            border-radius: 9999px !important;
+            object-fit: cover !important;
+            transform: none !important;
+        }
+
+        #cola-reproduccion .catalogo-item {
+            aspect-ratio: auto !important;
+            height: 74px !important;
+            padding: 0 !important;
+            border: none !important;
+            background: transparent !important;
+        }
+        
+        #cola-reproduccion .catalogo-item .vista-catalogo { display: none !important; }
+        #cola-reproduccion .catalogo-item .vista-cola { display: flex !important; }
+        
+        .cola-ghost {
+            opacity: 0.3 !important;
+            background-color: #262626 !important;
+            border: 2px dashed #a3a3a3 !important;
+        }
+    </style>
+</head>
+<body class="bg-neutral-900 text-neutral-100 min-h-screen p-6 font-sans overflow-x-hidden">
+    
+    <main class="max-w-screen-2xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-16 items-start">
+        
+        <section class="lg:col-span-3">
+            <header class="mb-8 border-b border-neutral-700 pb-4">
+                <h1 class="text-3xl font-bold tracking-tight">Catálogo Musical</h1>
+                <p class="text-neutral-400 mt-1">Arrastra los discos a tu cola, ordénalos por los puntos o deslízalos para eliminarlos.</p>
+            </header>
+            
+            <div id="catalogo-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-6 min-h-[200px]">
+                <!-- Inyectado por JS -->
+            </div>
+        </section>
+
+        <aside class="lg:col-span-1 flex flex-col gap-8 sticky top-6">
+            
+            <article class="bg-neutral-800 p-6 rounded-2xl shadow-xl flex flex-col items-center text-center border border-neutral-700">
+                <img id="cover-actual" src="https://placehold.co/400x400/262626/a3a3a3?text=Sin+canción" alt="Portada de la canción" class="w-full aspect-square object-cover rounded-xl shadow-md mb-6">
+                
+                <h2 id="titulo-actual" class="text-2xl font-bold truncate w-full">Nada sonando</h2>
+                <p id="artista-actual" class="text-neutral-400 font-medium mt-1 truncate w-full">-</p>
+                
+                <nav class="flex gap-6 mt-6 items-center" aria-label="Controles de reproducción">
+                    <button id="btn-prev" class="text-neutral-400 hover:text-white transition-colors" aria-label="Anterior">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                    </button>
+                    <button id="btn-play" class="bg-white text-black p-4 rounded-full hover:scale-105 transition-transform" aria-label="Reproducir o Pausar">
+                        <svg id="icono-play" class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    </button>
+                    <button id="btn-next" class="text-neutral-400 hover:text-white transition-colors" aria-label="Siguiente">
+                        <svg class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                    </button>
+                </nav>
+            </article>
+
+            <section>
+                <header class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">En cola</h3>
+                    <span id="contador-cola" class="text-sm font-medium bg-neutral-700 px-3 py-1 rounded-full">0 canciones</span>
+                </header>
+                
+                <ol id="cola-reproduccion" class="flex flex-col gap-3 min-h-[300px] pb-10 rounded-xl"></ol>
+            </section>
+        </aside>
+    </main>
+</body>
+</html>
