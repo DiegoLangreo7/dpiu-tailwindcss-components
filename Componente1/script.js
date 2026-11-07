@@ -39,8 +39,20 @@ const SVG_PAUSE = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
 const DURACION_TRANSICION = 500;
 const DISTANCIA_ANIMACION_COLA = 48;
 
+function animarContador() {
+    contadorCola.classList.remove('pulso-verde');
+    void contadorCola.offsetWidth;
+    contadorCola.classList.add('pulso-verde');
+}
 
-// --- 1. RENDERIZADOS ---
+function animarTarjeta(idElementoCatalogo) {
+    const tarjeta = document.querySelector(`.catalogo-item[data-id="${idElementoCatalogo}"]`);
+    if (tarjeta) {
+        tarjeta.classList.remove('pulso-verde-tarjeta');
+        void tarjeta.offsetWidth;
+        tarjeta.classList.add('pulso-verde-tarjeta');
+    }
+}
 
 function renderizarCatalogo() {
     gridCatalogo.innerHTML = '';
@@ -57,11 +69,9 @@ function renderizarCatalogo() {
                     <p class="text-neutral-400 text-sm truncate mt-1">${cancion.artista}</p>
                 </div>
             </div>
-
             <button class="vista-catalogo-btn absolute right-6 bottom-[88px] bg-emerald-500 hover:scale-105 hover:bg-emerald-400 text-black p-3.5 rounded-full opacity-0 translate-y-3 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-xl z-20" aria-label="Añadir a la cola">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
             </button>
-
             <div class="vista-cola hidden relative w-full h-full bg-neutral-800/80 border-2 border-dashed border-neutral-500 p-3 rounded-lg items-center justify-between z-10 opacity-70">
                 <div class="absolute -left-10 top-1/2 -translate-y-1/2 w-16 h-16 bg-black rounded-full border border-neutral-800 z-[-1] flex items-center justify-center">
                     <div class="w-6 h-6 rounded-full border border-neutral-600 overflow-hidden flex items-center justify-center">
@@ -75,7 +85,14 @@ function renderizarCatalogo() {
             </div>
         `;
 
-        article.addEventListener('click', () => añadirALaColaOReproducir(cancion));
+        const btn = article.querySelector('.vista-catalogo-btn');
+        article.addEventListener('click', () => {
+            añadirALaColaOReproducir(cancion);
+            
+            const iconoOriginal = btn.innerHTML;
+            btn.innerHTML = `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>`;
+            setTimeout(() => btn.innerHTML = iconoOriginal, 600);
+        });
         gridCatalogo.appendChild(article);
     });
 }
@@ -84,6 +101,7 @@ const temporizadoresSalida = new Map();
 
 function crearElementoCola(cancion) {
     const li = document.createElement('li');
+    li.dataset.uuid = cancion.uuid;
     li.dataset.id = cancion.id;
     li.className = `relative bg-neutral-800 border border-neutral-700 p-3 rounded-lg flex items-center justify-between group shadow-md z-10 select-none transition-colors cursor-grab active:cursor-grabbing`;
 
@@ -94,12 +112,10 @@ function crearElementoCola(cancion) {
                 <div class="absolute w-1.5 h-1.5 bg-neutral-200 rounded-full pointer-events-none"></div>
             </div>
         </div>
-
         <div class="flex-1 min-w-0 pr-4 z-10 pointer-events-none">
             <p class="font-semibold text-sm text-white truncate">${cancion.titulo}</p>
             <p class="text-xs text-neutral-400 truncate">${cancion.artista}</p>
         </div>
-
         <div class="flex items-center gap-2 z-10">
             <button class="text-neutral-500 hover:text-white drag-handle p-2 cursor-grab" aria-label="Reordenar">
                 <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-12a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z"></path></svg>
@@ -107,16 +123,16 @@ function crearElementoCola(cancion) {
         </div>
     `;
 
-    añadirEventosSwipe(li, cancion.id);
+    añadirEventosSwipe(li, cancion.uuid);
     return li;
 }
 
 function renderizarCola(direccionEntrada = 'izquierda') {
-    const idsDeseados = new Set(listaReproduccion.map(cancion => cancion.id));
+    const uuidsDeseados = new Set(listaReproduccion.map(cancion => cancion.uuid));
 
     Array.from(gridCola.children).forEach(li => {
-        const id = li.dataset.id;
-        if (idsDeseados.has(id) || li.dataset.saliendo === 'true') return;
+        const uuid = li.dataset.uuid;
+        if (uuidsDeseados.has(uuid) || li.dataset.saliendo === 'true') return;
 
         li.dataset.saliendo = 'true';
         li.style.transition = `transform ${DURACION_TRANSICION}ms ease, opacity ${DURACION_TRANSICION}ms ease`;
@@ -126,20 +142,20 @@ function renderizarCola(direccionEntrada = 'izquierda') {
 
         const temporizador = setTimeout(() => {
             li.remove();
-            temporizadoresSalida.delete(id);
+            temporizadoresSalida.delete(uuid);
         }, DURACION_TRANSICION + 20);
-        temporizadoresSalida.set(id, temporizador);
+        temporizadoresSalida.set(uuid, temporizador);
     });
 
     listaReproduccion.forEach(cancion => {
         let li = Array.from(gridCola.children).find(
-            elemento => elemento.dataset.id === cancion.id
+            elemento => elemento.dataset.uuid === cancion.uuid
         );
 
         if (li) {
-            if (temporizadoresSalida.has(cancion.id)) {
-                clearTimeout(temporizadoresSalida.get(cancion.id));
-                temporizadoresSalida.delete(cancion.id);
+            if (temporizadoresSalida.has(cancion.uuid)) {
+                clearTimeout(temporizadoresSalida.get(cancion.uuid));
+                temporizadoresSalida.delete(cancion.uuid);
                 li.dataset.saliendo = 'false';
                 li.style.transition = 'none';
                 li.style.transform = 'translateX(0)';
@@ -182,10 +198,7 @@ function renderizarCola(direccionEntrada = 'izquierda') {
     contadorCola.textContent = `${listaReproduccion.length} ${listaReproduccion.length === 1 ? 'canción' : 'canciones'}`;
 }
 
-
-// --- 2. LÓGICA DE SWIPE ---
-
-function añadirEventosSwipe(elementoLista, idCancion) {
+function añadirEventosSwipe(elementoLista, uuidCancion) {
     let startX = 0;
     let currentX = 0;
 
@@ -210,7 +223,7 @@ function añadirEventosSwipe(elementoLista, idCancion) {
         if (currentX < -80) {
             elementoLista.style.transform = `translateX(-100%)`;
             elementoLista.style.opacity = 0;
-            setTimeout(() => eliminarDeLaCola(idCancion), 300);
+            setTimeout(() => eliminarDeLaCola(uuidCancion), 300);
         } else {
             elementoLista.style.transform = `translateX(0)`;
             elementoLista.style.opacity = 1;
@@ -237,14 +250,10 @@ function añadirEventosSwipe(elementoLista, idCancion) {
     elementoLista.addEventListener('touchstart', start, { passive: true });
 }
 
-
-// --- 3. LA COREOGRAFÍA VISUAL ---
-
 async function cambiarCancionAnimada(nuevaCancion, direccion = 'derecha') {
     if (!nuevaCancion && !cancionSonando) return;
 
     bloqueadoPorTransicion = true;
-
     renderizarCola(direccion === 'izquierda' ? 'derecha' : 'izquierda');
 
     brazoTocadiscos.classList.remove('rotate-[35deg]');
@@ -252,10 +261,8 @@ async function cambiarCancionAnimada(nuevaCancion, direccion = 'derecha') {
 
     if (cancionSonando) {
         const salidaX = direccion === 'derecha' ? '-translate-x-32' : 'translate-x-32';
-
         viniloTocadiscos.classList.remove('translate-x-0', 'opacity-100');
         viniloTocadiscos.classList.add(salidaX, 'opacity-0');
-
         await new Promise(r => setTimeout(r, DURACION_TRANSICION));
         viniloTocadiscos.classList.remove(salidaX);
     }
@@ -296,7 +303,6 @@ async function cambiarCancionAnimada(nuevaCancion, direccion = 'derecha') {
     bloqueadoPorTransicion = false;
 }
 
-
 function actualizarIconoYAnimacion() {
     iconoPlay.innerHTML = estaReproduciendo ? SVG_PAUSE : SVG_PLAY;
 
@@ -310,9 +316,6 @@ function actualizarIconoYAnimacion() {
         }
     }
 }
-
-
-// --- 4. CONTROLES ---
 
 function alternarReproduccion() {
     if (bloqueadoPorTransicion) return;
@@ -330,14 +333,11 @@ function alternarReproduccion() {
     actualizarIconoYAnimacion();
 }
 
-
 function saltarSiguiente() {
     if (bloqueadoPorTransicion) return;
-
     if (cancionSonando) historial.push(cancionSonando);
 
     let siguiente = null;
-
     if (listaReproduccion.length > 0) {
         siguiente = listaReproduccion.shift();
         estaReproduciendo = true;
@@ -349,10 +349,8 @@ function saltarSiguiente() {
     cambiarCancionAnimada(siguiente, 'derecha');
 }
 
-
 function saltarAnterior() {
     if (bloqueadoPorTransicion || historial.length === 0) return;
-
     if (cancionSonando) listaReproduccion.unshift(cancionSonando);
 
     let anterior = historial.pop();
@@ -362,13 +360,12 @@ function saltarAnterior() {
     cambiarCancionAnimada(anterior, 'izquierda');
 }
 
+function añadirALaColaOReproducir(cancionBase) {
+    if (bloqueadoPorTransicion) return false;
 
-// --- 5. GESTIÓN Y SORTABLE ---
+    const cancion = { ...cancionBase, uuid: Date.now().toString() + Math.random().toString(36).substr(2, 9) };
 
-function añadirALaColaOReproducir(cancion) {
-    if (cancionSonando?.id === cancion.id || listaReproduccion.find(c => c.id === cancion.id)) return;
-
-    if (!cancionSonando && !bloqueadoPorTransicion) {
+    if (!cancionSonando) {
         estaReproduciendo = true;
         actualizarIconoYAnimacion();
         cambiarCancionAnimada(cancion, 'derecha');
@@ -376,21 +373,19 @@ function añadirALaColaOReproducir(cancion) {
         listaReproduccion.push(cancion);
         renderizarCola();
     }
+    animarContador();
+    animarTarjeta(cancion.id);
+    return true;
 }
 
-
-function eliminarDeLaCola(id) {
-    listaReproduccion = listaReproduccion.filter(c => c.id !== id);
+function eliminarDeLaCola(uuid) {
+    listaReproduccion = listaReproduccion.filter(c => c.uuid !== uuid);
     renderizarCola();
 }
-
 
 btnPlay.addEventListener('click', alternarReproduccion);
 btnNext.addEventListener('click', saltarSiguiente);
 btnPrev.addEventListener('click', saltarAnterior);
-
-
-// --- 6. SORTABLEJS ---
 
 new Sortable(gridCatalogo, {
     group: { name: 'compartido', pull: 'clone', put: false },
@@ -398,9 +393,14 @@ new Sortable(gridCatalogo, {
     forceFallback: true,
     fallbackOnBody: true,
     fallbackClass: 'vinilo-drag',
-    animation: 150
+    animation: 150,
+    onStart: function () {
+        document.body.classList.add('is-dragging');
+    },
+    onEnd: function () {
+        document.body.classList.remove('is-dragging');
+    }
 });
-
 
 new Sortable(gridCola, {
     group: 'compartido',
@@ -408,27 +408,35 @@ new Sortable(gridCola, {
     ghostClass: 'cola-ghost',
     handle: '.drag-handle',
     forceFallback: true,
-
+    onStart: function () {
+        document.body.classList.add('is-dragging');
+    },
     onAdd: function (evt) {
         const id = evt.item.dataset.id;
-        const cancion = catalogoMusica.find(c => c.id === id);
+        const cancionBase = catalogoMusica.find(c => c.id === id);
 
         evt.item.remove();
 
-        if (cancion) {
+        if (cancionBase) {
+            const cancion = { ...cancionBase, uuid: Date.now().toString() + Math.random().toString(36).substr(2, 9) };
+            
             if (!cancionSonando && !bloqueadoPorTransicion) {
                 estaReproduciendo = true;
                 actualizarIconoYAnimacion();
                 cambiarCancionAnimada(cancion, 'derecha');
-            } else if (!listaReproduccion.find(c => c.id === id) && cancionSonando?.id !== id) {
+                animarContador();
+                animarTarjeta(cancion.id);
+            } else {
                 const nuevoIndice = Math.min(evt.newIndex, listaReproduccion.length);
                 listaReproduccion.splice(nuevoIndice, 0, cancion);
                 renderizarCola();
+                animarContador();
+                animarTarjeta(cancion.id);
             }
         }
     },
-
     onEnd: function (evt) {
+        document.body.classList.remove('is-dragging');
         if (evt.from === gridCatalogo) return;
 
         const itemMovido = listaReproduccion.splice(evt.oldIndex, 1)[0];
@@ -438,37 +446,31 @@ new Sortable(gridCola, {
     }
 });
 
-// Nuevo Sortable exclusivo para el reproductor
 new Sortable(zonaReproductor, {
     group: 'compartido',
     animation: 150,
-    ghostClass: 'hidden', // Evitamos que dibuje un fantasma feo encima del tocadiscos
-    
+    ghostClass: 'hidden', 
     onAdd: function (evt) {
         const id = evt.item.dataset.id;
-        const cancion = catalogoMusica.find(c => c.id === id);
+        const cancionBase = catalogoMusica.find(c => c.id === id);
 
-        // Eliminamos inmediatamente el elemento HTML que intentó inyectar Sortable
         evt.item.remove();
 
-        if (cancion && !bloqueadoPorTransicion) {
-            // Si la canción ya estaba en la cola, la quitamos de ahí
-            listaReproduccion = listaReproduccion.filter(c => c.id !== id);
+        if (cancionBase && !bloqueadoPorTransicion) {
+            const cancion = { ...cancionBase, uuid: Date.now().toString() + Math.random().toString(36).substr(2, 9) };
             
-            // Si había una canción sonando, la metemos al historial
-            if (cancionSonando && cancionSonando.id !== id) {
+            if (cancionSonando) {
                 historial.push(cancionSonando);
             }
             
             estaReproduciendo = true;
             actualizarIconoYAnimacion();
             cambiarCancionAnimada(cancion, 'derecha');
+            animarContador();
+            animarTarjeta(cancion.id);
         }
     }
 });
-
-
-// --- 7. INICIALIZACIÓN ---
 
 viniloTocadiscos.classList.add('opacity-0');
 renderizarCatalogo();
