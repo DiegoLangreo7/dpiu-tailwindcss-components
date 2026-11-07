@@ -34,10 +34,10 @@
             position: absolute !important;
             top: 50% !important;
             left: 50% !important;
-            width: 50px !important;
-            height: 50px !important;
-            margin-top: -25px !important;
-            margin-left: -25px !important;
+            width: 70px !important;
+            height: 70px !important;
+            margin-top: -35px !important;
+            margin-left: -35px !important;
             border-radius: 9999px !important;
             object-fit: cover !important;
             transform: none !important;
@@ -83,9 +83,7 @@
         <aside class="lg:col-span-1 flex flex-col gap-8 sticky top-6">
             
             <article class="bg-neutral-800 p-6 pt-10 rounded-2xl shadow-xl flex flex-col items-center text-center border border-neutral-700 relative overflow-hidden">
-                
                 <div class="relative w-48 h-48 mb-6 flex items-center justify-center">
-                    
                     <div class="absolute inset-0 rounded-full border-4 border-neutral-700 bg-neutral-900 shadow-inner"></div>
                     <div class="absolute z-30 w-3 h-3 bg-neutral-400 rounded-full shadow-md"></div>
                     
@@ -118,19 +116,24 @@
                 </nav>
             </article>
 
-            <!-- LA COLA -->
-            <section>
-                <header class="flex justify-between items-center mb-4">
+            <section class="relative">
+                <header class="flex justify-between items-center mb-4 relative z-20">
                     <h3 class="text-xl font-bold">A continuación</h3>
                     <span id="contador-cola" class="text-sm font-medium bg-neutral-700 px-3 py-1 rounded-full">0 canciones</span>
                 </header>
                 
-                <ol id="cola-reproduccion" class="flex flex-col gap-3 min-h-[200px] pb-10 rounded-xl"></ol>
+                <div id="estado-vacio" class="absolute top-16 left-0 right-0 flex flex-col items-center justify-center text-center text-neutral-500 py-8 px-4 pointer-events-none transition-opacity duration-300">
+                    <svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
+                    <p class="font-semibold text-neutral-400">Cola vacía</p>
+                    <p class="text-sm mt-1 max-w-[240px]">Arrastra o pulsa sobre una canción para empezar a escuchar tu música.</p>
+                </div>
+                
+                <ol id="cola-reproduccion" class="flex flex-col gap-3 min-h-[200px] pb-10 rounded-xl relative z-10"></ol>
             </section>
         </aside>
     </main>
 
-    <footer class="mt-16 w-full max-w-screen-2xl mx-auto border-t border-neutral-800 pt-8 pb-4 text-center">
+    <footer class="mt-16 w-full max-w-screen-2xl mx-auto border-t border-neutral-800 pt-8 pb-4 text-center relative z-20">
         <p class="text-neutral-500 text-sm font-medium tracking-wide">&copy; 2026 Espotifai. Todos los derechos casi reservados.</p>
     </footer>
 

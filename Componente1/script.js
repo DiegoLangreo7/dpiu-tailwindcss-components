@@ -21,6 +21,7 @@ let bloqueadoPorTransicion = false;
 const gridCatalogo = document.getElementById('catalogo-grid');
 const gridCola = document.getElementById('cola-reproduccion');
 const contadorCola = document.getElementById('contador-cola');
+const estadoVacio = document.getElementById('estado-vacio');
 const tituloActual = document.getElementById('titulo-actual');
 const artistaActual = document.getElementById('artista-actual');
 const coverActual = document.getElementById('cover-actual');
@@ -79,14 +80,10 @@ function renderizarCola() {
     gridCola.innerHTML = '';
     
     if (listaReproduccion.length === 0) {
-        gridCola.innerHTML = `
-            <li class="estado-vacio flex flex-col items-center justify-center text-center h-full text-neutral-500 py-12 px-4 select-none">
-                <svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path></svg>
-                <p class="font-semibold text-neutral-400">Cola vacía</p>
-                <p class="text-sm mt-1 max-w-[240px]">Arrastre o pulse sobre una canción para empezar a escuchar tu música.</p>
-            </li>
-        `;
+        estadoVacio.classList.remove('opacity-0');
     } else {
+        estadoVacio.classList.add('opacity-0');
+        
         listaReproduccion.forEach((cancion) => {
             const li = document.createElement('li');
             li.dataset.id = cancion.id;
@@ -315,7 +312,6 @@ new Sortable(gridCola, {
     animation: 150, 
     ghostClass: 'cola-ghost', 
     handle: '.drag-handle', 
-    filter: '.estado-vacio', 
     forceFallback: true, 
     
     onAdd: function (evt) {
