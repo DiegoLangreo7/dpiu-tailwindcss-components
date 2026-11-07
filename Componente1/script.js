@@ -20,6 +20,7 @@ let bloqueadoPorTransicion = false;
 
 const gridCatalogo = document.getElementById('catalogo-grid');
 const gridCola = document.getElementById('cola-reproduccion');
+const zonaReproductor = document.getElementById('zona-reproductor');
 const contadorCola = document.getElementById('contador-cola');
 const estadoVacio = document.getElementById('estado-vacio');
 const tituloActual = document.getElementById('titulo-actual');
@@ -434,6 +435,35 @@ new Sortable(gridCola, {
         listaReproduccion.splice(evt.newIndex, 0, itemMovido);
 
         renderizarCola();
+    }
+});
+
+// Nuevo Sortable exclusivo para el reproductor
+new Sortable(zonaReproductor, {
+    group: 'compartido',
+    animation: 150,
+    ghostClass: 'hidden', // Evitamos que dibuje un fantasma feo encima del tocadiscos
+    
+    onAdd: function (evt) {
+        const id = evt.item.dataset.id;
+        const cancion = catalogoMusica.find(c => c.id === id);
+
+        // Eliminamos inmediatamente el elemento HTML que intentó inyectar Sortable
+        evt.item.remove();
+
+        if (cancion && !bloqueadoPorTransicion) {
+            // Si la canción ya estaba en la cola, la quitamos de ahí
+            listaReproduccion = listaReproduccion.filter(c => c.id !== id);
+            
+            // Si había una canción sonando, la metemos al historial
+            if (cancionSonando && cancionSonando.id !== id) {
+                historial.push(cancionSonando);
+            }
+            
+            estaReproduciendo = true;
+            actualizarIconoYAnimacion();
+            cambiarCancionAnimada(cancion, 'derecha');
+        }
     }
 });
 
